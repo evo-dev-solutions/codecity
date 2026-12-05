@@ -1,0 +1,43 @@
+{
+  "name": "codecity",
+  "version": "1.0.0",
+  "description": "Explore any public GitHub repository as an interactive 3D city.",
+  "license": "MIT",
+  "author": "Evo Dev Solutions",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/evo-dev-solutions/codecity.git"
+  },
+  "homepage": "https://evo-codecity.netlify.app",
+  "scripts": {
+    "snapshot": "node scripts/snapshot.mjs",
+    "build": "node scripts/snapshot.mjs && node scripts/build.mjs",
+    "dev": "node scripts/build.mjs --watch",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "tsx --test tests/unit/*.test.ts",
+    "test:e2e": "tsx --test --test-concurrency=1 tests/e2e/*.test.ts",
+    "check": "npm run typecheck && npm run lint && npm run test && npm run build && npm run test:e2e"
+  },
+  "dependencies": {
+    "d3-hierarchy": "^3.1.2"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.0",
+    "@types/d3-hierarchy": "^3.1.7",
+    "@types/node": "^22.10.0",
+    "esbuild": "^0.28.2",
+    "eslint": "^10.1.0",
+    "playwright": "^1.63.0",
+    "prettier": "^3.8.1",
+    "tsx": "^4.23.12",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.50.0"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}
