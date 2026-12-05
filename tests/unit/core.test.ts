@@ -6,6 +6,7 @@ import { categoryOf, extensionOf, hexToRgb, languageOf } from '../../src/languag
 import { heightFor, layoutCity, lotWeight, maxHeightFor, WORLD_SIZE, MIN_HEIGHT } from '../../src/layout';
 import { decodeView, encodeView, DEFAULT_VIEW } from '../../src/share';
 import { rayBox } from '../../src/render/math';
+import { DICTS, detectLang, setLang, t } from '../../src/i18n';
 
 describe('parseRepoInput', () => {
   test('accepts owner/name, URLs, .git suffix and branches', () => {
@@ -99,10 +100,15 @@ describe('model', () => {
     assert.equal(gh.languages[0]?.name, 'Rust');
     assert.ok(Math.abs((gh.languages[0]?.share ?? 0) - 0.9) < 1e-9);
   });
-  test('formatBytes uses French units', () => {
-    assert.equal(formatBytes(512), '512 o');
+  test('formatBytes follows the active language', () => {
+    setLang('en', false);
+    assert.equal(formatBytes(512), '512 B');
+    assert.equal(formatBytes(1536), '1.5 KB');
+    assert.equal(formatBytes(5 * 1024 * 1024), '5.0 MB');
+    setLang('fr', false);
     assert.equal(formatBytes(1536), '1,5 Ko');
     assert.equal(formatBytes(5 * 1024 * 1024), '5,0 Mo');
+    setLang('en', false);
   });
 });
 
@@ -169,5 +175,24 @@ describe('picking', () => {
     assert.equal(rayBox(ray, [5, 0, -1], [6, 20, 1]), null);
     const inside = { origin: [0, 5, 0] as [number, number, number], dir: [1, 0, 0] as [number, number, number] };
     assert.equal(rayBox(inside, [-1, 0, -1], [1, 20, 1]), 1);
+  });
+});
+
+describe('i18n', () => {
+  test('English by default, French on request', () => {
+    assert.equal(detectLang(''), 'en');
+    assert.equal(detectLang('?lang=fr'), 'fr');
+    assert.equal(detectLang('?lang=de'), 'en');
+  });
+  test('both dictionaries define exactly the same keys', () => {
+    assert.deepEqual(Object.keys(DICTS.fr).sort(), Object.keys(DICTS.en).sort());
+    for (const [k, v] of Object.entries(DICTS.fr)) assert.ok(v.trim().length > 0, k);
+  });
+  test('interpolation', () => {
+    setLang('en', false);
+    assert.equal(t('stats.branch', { branch: 'main' }), 'branch main');
+    setLang('fr', false);
+    assert.equal(t('stats.branch', { branch: 'main' }), 'branche main');
+    setLang('en', false);
   });
 });
