@@ -1,0 +1,57 @@
+{
+ "sha": "s",
+ "truncated": false,
+ "tree": [
+  {
+   "path": "src",
+   "type": "tree"
+  },
+  {
+   "path": "src/index.ts",
+   "type": "blob",
+   "size": 820
+  },
+  {
+   "path": "src/util/math.ts",
+   "type": "blob",
+   "size": 2400
+  },
+  {
+   "path": "src/util",
+   "type": "tree"
+  },
+  {
+   "path": "src/styles/main.css",
+   "type": "blob",
+   "size": 1300
+  },
+  {
+   "path": "src/styles",
+   "type": "tree"
+  },
+  {
+   "path": "tests/math.test.ts",
+   "type": "blob",
+   "size": 900
+  },
+  {
+   "path": "tests",
+   "type": "tree"
+  },
+  {
+   "path": "README.md",
+   "type": "blob",
+   "size": 3000
+  },
+  {
+   "path": "package.json",
+   "type": "blob",
+   "size": 600
+  },
+  {
+   "path": "logo.png",
+   "type": "blob",
+   "size": 24000
+  }
+ ]
+}
