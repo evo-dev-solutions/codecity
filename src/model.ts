@@ -1,4 +1,5 @@
 // Repository model: flat file list -> directory tree + statistics.
+import { getLang, locale } from './i18n';
 import { categoryOf, languageOf, type Category } from './languages';
 
 export interface FileEntry {
@@ -193,17 +194,18 @@ export function computeStats(root: DirNode, githubLanguages: Readonly<Record<str
 }
 
 export function formatBytes(bytes: number): string {
-  if (bytes < 1024) return `${bytes} o`;
-  const units = ['Ko', 'Mo', 'Go'];
+  const fr = getLang() === 'fr';
+  const units = fr ? ['o', 'Ko', 'Mo', 'Go'] : ['B', 'KB', 'MB', 'GB'];
+  if (bytes < 1024) return `${bytes} ${units[0]}`;
   let v = bytes / 1024;
-  let i = 0;
+  let i = 1;
   while (v >= 1024 && i < units.length - 1) {
     v /= 1024;
     i++;
   }
-  return `${v.toFixed(v < 10 ? 1 : 0).replace('.', ',')} ${units[i]}`;
+  return `${v.toLocaleString(locale(), { minimumFractionDigits: v < 10 ? 1 : 0, maximumFractionDigits: v < 10 ? 1 : 0 })} ${units[i]}`;
 }
 
 export function formatCount(n: number): string {
-  return n.toLocaleString('fr-FR');
+  return n.toLocaleString(locale());
 }

@@ -1,6 +1,6 @@
 import { analyzeImports, familyOf } from './deps';
 import { GitHubClient, GitHubError, parseRepoInput, type RepoRef } from './github';
-import { CATEGORY_LABELS } from './languages';
+import { applyStatic, detectLang, getLang, locale, setLang, t, type I18nKey } from './i18n';
 import { applyHeightMode, layoutCity, WORLD_SIZE } from './layout';
 import {
   buildTree,
@@ -23,6 +23,10 @@ interface Snapshot {
   readonly generatedAt: string;
   readonly entries: readonly [string, number][];
 }
+
+// Language first: everything below may call t().
+setLang(detectLang(), false);
+applyStatic();
 
 export const FAMOUS: readonly string[] = [
   'facebook/react',
@@ -47,11 +51,7 @@ try {
   renderer = new Renderer(canvas);
   scene = new Scene(renderer);
 } catch (err) {
-  showError(
-    "WebGL2 n'est pas disponible",
-    'Ton navigateur ou ta carte graphique ne prend pas en charge WebGL2. Essaie un navigateur récent (Chrome, Edge, Firefox, Safari 15+).',
-    null,
-  );
+  showError(t('error.webgl'), t('error.webglMsg'), null);
   throw err;
 }
 
@@ -78,13 +78,13 @@ function loadSnapshot(): void {
       owner: 'evo-dev-solutions',
       name: 'codecity',
       branch: 'main',
-      description: 'CodeCity vue par elle-même : le code source de cette application, généré au build.',
+      description: t('snapshot.description'),
       stars: null,
       forks: null,
       htmlUrl: 'https://github.com/evo-dev-solutions/codecity',
       languages: null,
       truncated: false,
-      snapshotNote: `Instantané du ${new Date(snap.generatedAt).toLocaleDateString('fr-FR')}`,
+      snapshotNote: t('snapshot.note', { date: new Date(snap.generatedAt).toLocaleDateString(locale()) }),
     },
     entries,
   );
@@ -99,7 +99,7 @@ async function loadRepo(ref: RepoRef, opts: { silentFallback?: boolean } = {}): 
   const steps: string[] = [];
   const stepsEl = $('#loader-steps');
   stepsEl.replaceChildren();
-  $('#loader-title').textContent = `Construction de ${ref.owner}/${ref.name}…`;
+  $('#loader-title').textContent = t('loader.building', { repo: `${ref.owner}/${ref.name}` });
   $('#loader').hidden = false;
   hideError();
   lastRetry = () => void loadRepo(ref);
@@ -107,10 +107,10 @@ async function loadRepo(ref: RepoRef, opts: { silentFallback?: boolean } = {}): 
     const loaded = await client.loadRepo(ref, (step) => {
       steps.push(step);
       stepsEl.querySelectorAll('li').forEach((li) => li.classList.add('done'));
-      stepsEl.append(el('li', {}, step));
+      stepsEl.append(el('li', {}, t(`loader.step.${step}` as I18nKey)));
     });
     if (token !== loadToken) return;
-    stepsEl.append(el('li', {}, 'Urbanisme : placement de ' + formatCount(loaded.entries.length) + ' immeubles'));
+    stepsEl.append(el('li', {}, t('loader.step.plan', { n: formatCount(loaded.entries.length) })));
     await new Promise((r) => requestAnimationFrame(() => r(null)));
     buildCity(loaded.info, loaded.entries);
     view.repo = `${ref.owner}/${ref.name}${ref.branch ? '@' + ref.branch : ''}`;
@@ -120,21 +120,22 @@ async function loadRepo(ref: RepoRef, opts: { silentFallback?: boolean } = {}): 
     if (opts.silentFallback) {
       // First visit without a repo in the URL: never greet people with an error dialog.
       loadSnapshot();
-      toast("GitHub ne répond pas pour l'instant : voici CodeCity vue par elle-même");
+      toast(t('fallback.toast'));
       return;
     }
     if (err instanceof GitHubError) {
-      let msg = err.message;
+      let msg = t(`error.${err.kind}` as I18nKey);
       if (err.kind === 'rate-limit' && err.resetAt) {
-        msg += ` Nouvelles requêtes disponibles à ${err.resetAt.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}. Les villes déjà visitées restent disponibles grâce au cache.`;
+        msg +=
+          ' ' + t('error.rateReset', { time: err.resetAt.toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' }) });
       }
       showError(
-        err.kind === 'not-found' ? 'Dépôt introuvable' : 'Impossible de construire cette ville',
+        err.kind === 'not-found' ? t('error.notFound') : t('error.title'),
         msg,
         err.kind === 'invalid' ? null : lastRetry,
       );
     } else {
-      showError('Erreur inattendue', String(err), lastRetry);
+      showError(t('error.unexpected'), String(err), lastRetry);
     }
   } finally {
     if (token === loadToken) $('#loader').hidden = true;
@@ -183,7 +184,34 @@ function refreshView(): void {
 }
 
 function syncUrl(): void {
-  history.replaceState(null, '', location.pathname + encodeView(view));
+  let qs = encodeView(view);
+  if (getLang() === 'fr') qs += (qs ? '&' : '?') + 'lang=fr';
+  history.replaceState(null, '', location.pathname + qs);
+}
+
+function updateLangButton(): void {
+  $('#btn-lang').textContent = getLang() === 'fr' ? 'EN' : 'FR';
+}
+
+function switchLanguage(): void {
+  setLang(getLang() === 'fr' ? 'en' : 'fr');
+  applyStatic();
+  updateLangButton();
+  document.title = info ? `${info.owner}/${info.name} — CodeCity` : t('meta.title');
+  if (info?.snapshotNote) {
+    const snap = selfSnapshot as unknown as Snapshot;
+    info = {
+      ...info,
+      description: t('snapshot.description'),
+      snapshotNote: t('snapshot.note', { date: new Date(snap.generatedAt).toLocaleDateString(locale()) }),
+    };
+  }
+  const self = document.getElementById('gallery-self');
+  if (self) self.textContent = t('gallery.self');
+  renderStats();
+  renderResults();
+  if (selected !== null) void openInspector(selected);
+  syncUrl();
 }
 
 function renderStats(): void {
@@ -195,10 +223,10 @@ function renderStats(): void {
   if (info.snapshotNote) badges.push(`<span class="badge">${escapeHtml(info.snapshotNote)}</span>`);
   if (info.stars !== null) badges.push(`<span class="badge">★ ${formatCount(info.stars)}</span>`);
   if (info.forks !== null) badges.push(`<span class="badge">⑂ ${formatCount(info.forks)}</span>`);
-  badges.push(`<span class="badge">branche ${escapeHtml(info.branch)}</span>`);
+  badges.push(`<span class="badge">${escapeHtml(t('stats.branch', { branch: info.branch }))}</span>`);
   if (info.truncated)
     badges.push(
-      '<span class="badge warn" title="GitHub limite la réponse à 100 000 entrées">Arborescence tronquée par GitHub</span>',
+      `<span class="badge warn" title="${escapeHtml(t('stats.truncatedTitle'))}">${escapeHtml(t('stats.truncated'))}</span>`,
     );
 
   const max = s.languages[0]?.bytes ?? 1;
@@ -207,20 +235,20 @@ function renderStats(): void {
     ${info.description ? `<p class="repo-desc">${escapeHtml(info.description)}</p>` : ''}
     <div class="badges">${badges.join('')}</div>
     <div class="metrics">
-      <div class="metric"><b>${formatCount(s.files)}</b><span>fichiers · immeubles</span></div>
-      <div class="metric"><b>${formatCount(s.directories)}</b><span>dossiers · quartiers</span></div>
-      <div class="metric"><b>${formatBytes(s.bytes)}</b><span>taille totale</span></div>
-      <div class="metric"><b>${s.maxDepth}</b><span>niveaux de profondeur</span></div>
+      <div class="metric"><b>${formatCount(s.files)}</b><span>${t('stats.files')}</span></div>
+      <div class="metric"><b>${formatCount(s.directories)}</b><span>${t('stats.dirs')}</span></div>
+      <div class="metric"><b>${formatBytes(s.bytes)}</b><span>${t('stats.size')}</span></div>
+      <div class="metric"><b>${s.maxDepth}</b><span>${t('stats.depth')}</span></div>
     </div>
-    <p class="section-title">Langages <em>${s.languagesSource === 'github' ? 'source : GitHub' : 'estimés via les extensions'}</em></p>
+    <p class="section-title">${t('stats.languages')} <em>${s.languagesSource === 'github' ? t('stats.sourceGithub') : t('stats.sourceExt')}</em></p>
     <div class="langbar">${s.languages
       .slice(0, 12)
       .map((l) => `<i style="width:${(l.share * 100).toFixed(2)}%;background:${l.color}" title="${escapeHtml(l.name)}"></i>`)
       .join('')}</div>
     <ul class="legend-list" id="lang-legend"></ul>
-    <p class="section-title">Plus gros fichiers</p>
+    <p class="section-title">${t('stats.largest')}</p>
     <ul class="file-list" id="largest"></ul>
-    <p class="section-title">Rôles</p>
+    <p class="section-title">${t('stats.roles')}</p>
     <ul class="legend-list" id="roles"></ul>`;
 
   const legend = $('#lang-legend');
@@ -228,9 +256,9 @@ function renderStats(): void {
     const btn = el('button', {
       type: 'button',
       'aria-pressed': String(!hiddenLanguages.has(l.name)),
-      title: 'Afficher ou atténuer ce langage',
+      title: t('stats.toggleLang'),
     });
-    btn.innerHTML = `<span class="dot" style="background:${l.color}"></span>${escapeHtml(l.name)}<span class="val">${(l.share * 100).toFixed(1).replace('.', ',')} %</span>`;
+    btn.innerHTML = `<span class="dot" style="background:${l.color}"></span>${escapeHtml(l.name)}<span class="val">${(l.share * 100).toLocaleString(locale(), { maximumFractionDigits: 1, minimumFractionDigits: 1 })} %</span>`;
     btn.addEventListener('click', () => {
       if (hiddenLanguages.has(l.name)) hiddenLanguages.delete(l.name);
       else hiddenLanguages.add(l.name);
@@ -250,11 +278,11 @@ function renderStats(): void {
   }
 
   const roles = $('#roles');
-  for (const [key, label] of Object.entries(CATEGORY_LABELS)) {
-    const n = s.categories[key as keyof typeof s.categories];
+  for (const key of Object.keys(s.categories) as (keyof typeof s.categories)[]) {
+    const n = s.categories[key];
     if (!n) continue;
     const row = el('button', { type: 'button', disabled: '' });
-    row.innerHTML = `${escapeHtml(label)}<span class="val">${formatCount(n)}</span>`;
+    row.innerHTML = `${escapeHtml(t(`role.${key}`))}<span class="val">${formatCount(n)}</span>`;
     roles.append(el('li', {}, row));
   }
 }
@@ -305,10 +333,10 @@ async function openInspector(index: number): Promise<void> {
   $('#insp-name').textContent = f.name;
   $('#insp-path').textContent = f.path;
   $('#insp-facts').innerHTML = `
-    <dt>Taille</dt><dd>${formatBytes(f.size)} (${formatCount(f.size)} octets)</dd>
-    <dt>Rôle</dt><dd>${CATEGORY_LABELS[f.category]}</dd>
-    <dt>Profondeur</dt><dd>niveau ${f.depth}</dd>
-    <dt>Hauteur</dt><dd>${b.height.toFixed(1).replace('.', ',')} m</dd>`;
+    <dt>${t('insp.size')}</dt><dd>${formatBytes(f.size)} (${t('insp.bytes', { n: formatCount(f.size) })})</dd>
+    <dt>${t('insp.role')}</dt><dd>${t(`role.${f.category}`)}</dd>
+    <dt>${t('insp.depth')}</dt><dd>${t('insp.depthValue', { n: f.depth })}</dd>
+    <dt>${t('insp.height')}</dt><dd>${b.height.toLocaleString(locale(), { maximumFractionDigits: 1 })} m</dd>`;
   const gh = $<HTMLAnchorElement>('#insp-github');
   const enc = (x: string): string => x.split('/').map(encodeURIComponent).join('/');
   gh.href = `${repo.htmlUrl}/blob/${enc(repo.branch)}/${enc(f.path)}`;
@@ -318,19 +346,12 @@ async function openInspector(index: number): Promise<void> {
   const token = ++inspectToken;
   const textual = f.category !== 'asset' && f.size > 0 && f.size < 400_000;
   if (!textual) {
-    deps.innerHTML = '<p class="note">Aucun import analysable pour ce type de fichier.</p>';
-    code.textContent =
-      f.category === 'asset'
-        ? "Fichier binaire : pas d'aperçu texte."
-        : f.size === 0
-          ? 'Fichier vide.'
-          : "Fichier trop volumineux pour l'aperçu.";
+    deps.innerHTML = `<p class="note">${t('insp.noImports')}</p>`;
+    code.textContent = f.category === 'asset' ? t('insp.binary') : f.size === 0 ? t('insp.empty') : t('insp.tooBig');
     return;
   }
-  deps.innerHTML = familyOf(f.path)
-    ? '<p class="note">Analyse des imports…</p>'
-    : '<p class="note">Analyse des imports non prise en charge pour ce langage.</p>';
-  code.textContent = "Chargement de l'aperçu…";
+  deps.innerHTML = `<p class="note">${familyOf(f.path) ? t('insp.analysing') : t('insp.unsupported')}</p>`;
+  code.textContent = t('insp.loading');
   try {
     const source = await client.loadFile(repo, f.path);
     if (token !== inspectToken) return;
@@ -344,31 +365,30 @@ async function openInspector(index: number): Promise<void> {
       const refs = analyzeImports(source, f.path, files);
       const targets: number[] = [];
       deps.replaceChildren();
-      if (refs.length === 0) deps.innerHTML = '<p class="note">Aucun import trouvé.</p>';
+      if (refs.length === 0) deps.innerHTML = `<p class="note">${t('insp.noneFound')}</p>`;
       for (const r of refs) {
         if (r.target) {
-          const t = r.target;
-          const idx = scene.layout?.buildings.findIndex((x) => x.file.path === t) ?? -1;
+          const target = r.target;
+          const idx = scene.layout?.buildings.findIndex((x) => x.file.path === target) ?? -1;
           if (idx >= 0) targets.push(idx);
-          const btn = el('button', { type: 'button', title: `Aller à ${t}` }, `→ ${t}`);
+          const btn = el('button', { type: 'button', title: t('insp.goTo', { path: target }) }, `→ ${target}`);
           btn.addEventListener('click', () => select(idx));
           deps.append(btn);
         } else {
-          deps.append(el('span', {}, `${r.spec}  (externe)`));
+          deps.append(el('span', {}, `${r.spec}  (${t(/^[./]/.test(r.spec) ? 'insp.unresolved' : 'insp.external')})`));
         }
       }
       highlighted = new Set(targets);
       refreshView();
       scene.setArcs(index, targets);
-      if (targets.length)
-        toast(
-          `${targets.length} import${targets.length > 1 ? 's' : ''} local${targets.length > 1 ? 'aux' : ''} relié${targets.length > 1 ? 's' : ''}`,
-        );
+      if (targets.length) toast(t('insp.linked', { n: targets.length }));
     }
   } catch (err) {
     if (token !== inspectToken) return;
-    code.textContent = err instanceof Error ? `Aperçu indisponible : ${err.message}` : 'Aperçu indisponible.';
-    deps.innerHTML = '<p class="note">Imports indisponibles sans le contenu du fichier.</p>';
+    code.textContent = t('insp.unavailable', {
+      reason: err instanceof GitHubError ? t(`error.${err.kind}` as I18nKey) : String(err),
+    });
+    deps.innerHTML = `<p class="note">${t('insp.depsUnavailable')}</p>`;
   }
 }
 
@@ -404,7 +424,7 @@ function renderResults(): void {
   results.hidden = false;
   const matches = scene.matches.slice(0, 60);
   if (matches.length === 0) {
-    results.append(el('li', { class: 'empty' }, 'Aucun fichier ne correspond.'));
+    results.append(el('li', { class: 'empty' }, t('search.none')));
     return;
   }
   matches.forEach((i, n) => {
@@ -530,14 +550,14 @@ $('#repo-form').addEventListener('submit', (e) => {
   try {
     view.file = null;
     void loadRepo(parseRepoInput(value));
-  } catch (err) {
-    showError('Adresse de dépôt invalide', err instanceof Error ? err.message : String(err), null);
+  } catch {
+    showError(t('error.invalidTitle'), t('error.invalid'), null);
   }
 });
 
 const gallery = $('#gallery');
 gallery.append(
-  Object.assign(el('button', { type: 'button', 'data-repo': '' }, '✦ CodeCity elle-même'), {
+  Object.assign(el('button', { type: 'button', 'data-repo': '', id: 'gallery-self' }, t('gallery.self')), {
     onclick: () => {
       view.file = null;
       loadSnapshot();
@@ -554,6 +574,8 @@ for (const repo of FAMOUS) {
 }
 
 $('#btn-reset').addEventListener('click', resetCamera);
+$('#btn-lang').addEventListener('click', switchLanguage);
+updateLangButton();
 $('#btn-share').addEventListener('click', () => void share());
 $('#btn-shot').addEventListener('click', () => {
   shotRequested = true;
@@ -629,7 +651,7 @@ async function share(): Promise<void> {
       await navigator.share({ title: document.title, url });
     } else {
       await navigator.clipboard.writeText(url);
-      toast('Lien copié : il recrée exactement cette vue');
+      toast(t('toast.copied'));
     }
   } catch {
     /* share sheet dismissed */
@@ -657,7 +679,7 @@ function exportScreenshot(): void {
   ctx.fillStyle = '#9aa3c7';
   ctx.font = `${15 * s}px system-ui, sans-serif`;
   const summary = stats
-    ? `${formatCount(stats.files)} fichiers · ${formatCount(stats.directories)} dossiers · ${formatBytes(stats.bytes)}`
+    ? t('shot.summary', { files: formatCount(stats.files), dirs: formatCount(stats.directories), size: formatBytes(stats.bytes) })
     : '';
   ctx.fillText(`${summary}   ·   CodeCity by Evo Dev Solutions`, 28 * s, h - 20 * s);
   out.toBlob((blob) => {
@@ -667,7 +689,7 @@ function exportScreenshot(): void {
     a.download = `codecity-${info?.owner ?? 'repo'}-${info?.name ?? ''}.png`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-    toast('Capture exportée');
+    toast(t('toast.shot'));
   }, 'image/png');
 }
 

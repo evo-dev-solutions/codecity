@@ -169,15 +169,6 @@ export const CATEGORY_COLORS: Readonly<Record<Category, string>> = {
   other: '#6b7280',
 };
 
-export const CATEGORY_LABELS: Readonly<Record<Category, string>> = {
-  code: 'Code',
-  test: 'Tests',
-  docs: 'Documentation',
-  config: 'Configuration',
-  asset: 'Ressources',
-  other: 'Autres',
-};
-
 /** Parse "#rrggbb" into linear-ish [0..1] floats. */
 export function hexToRgb(hex: string): [number, number, number] {
   const n = Number.parseInt(hex.slice(1), 16);

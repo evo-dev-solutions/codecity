@@ -26,14 +26,14 @@ const REPO_RE = /^[A-Za-z0-9._-]{1,100}$/;
 /** Accepts "owner/repo", full GitHub URLs (with /tree/<branch>), or a trailing ".git". */
 export function parseRepoInput(raw: string): RepoRef {
   let s = raw.trim();
-  if (!s) throw new GitHubError('invalid', 'Saisis un dépôt, par exemple « vuejs/core ».');
+  if (!s) throw new GitHubError('invalid', 'Enter a repository, for example "vuejs/core".');
   s = s.replace(/^git@github\.com:/i, '').replace(/^(https?:\/\/)?(www\.)?github\.com\//i, '');
   s = s.replace(/[?#].*$/, '').replace(/\/+$/, '');
   const parts = s.split('/');
   const owner = parts[0] ?? '';
   const name = (parts[1] ?? '').replace(/\.git$/i, '');
   if (!NAME_RE.test(owner) || !REPO_RE.test(name) || name === '.' || name === '..') {
-    throw new GitHubError('invalid', 'Format attendu : propriétaire/dépôt ou une URL github.com.');
+    throw new GitHubError('invalid', 'Expected owner/repo or a github.com URL.');
   }
   const branch = parts[2] === 'tree' && parts.length > 3 ? parts.slice(3).join('/') : undefined;
   return branch ? { owner, name, branch } : { owner, name };
@@ -67,23 +67,23 @@ export class GitHubClient {
     private readonly storage: Storage | null = safeStorage(),
   ) {}
 
-  async loadRepo(ref: RepoRef, onStep?: (step: string) => void): Promise<LoadedRepo> {
+  async loadRepo(ref: RepoRef, onStep?: (step: 'meta' | 'tree' | 'langs') => void): Promise<LoadedRepo> {
     const key = `codecity:v1:${ref.owner}/${ref.name}@${ref.branch ?? ''}`.toLowerCase();
     const cached = this.readCache(key);
     if (cached) return cached;
 
-    onStep?.('Lecture des métadonnées du dépôt');
+    onStep?.('meta');
     const repo = await this.getJson<RawRepo>(`/repos/${ref.owner}/${ref.name}`);
     const branch = ref.branch ?? repo.default_branch;
 
-    onStep?.("Téléchargement de l'arborescence");
+    onStep?.('tree');
     const tree = await this.getJson<RawTree>(
       `/repos/${ref.owner}/${ref.name}/git/trees/${encodeURIComponent(branch)}?recursive=1`,
     );
     const entries: FileEntry[] = tree.tree.filter((e) => e.type === 'blob').map((e) => ({ path: e.path, size: e.size ?? 0 }));
-    if (entries.length === 0) throw new GitHubError('empty', 'Ce dépôt ne contient aucun fichier.');
+    if (entries.length === 0) throw new GitHubError('empty', 'This repository contains no files.');
 
-    onStep?.('Analyse des langages');
+    onStep?.('langs');
     let languages: Record<string, number> | null = null;
     try {
       languages = await this.getJson<Record<string, number>>(`/repos/${ref.owner}/${ref.name}/languages`);
@@ -118,9 +118,9 @@ export class GitHubClient {
     try {
       res = await this.fetcher(url);
     } catch {
-      throw new GitHubError('network', 'Impossible de joindre GitHub.');
+      throw new GitHubError('network', 'Could not reach GitHub.');
     }
-    if (!res.ok) throw new GitHubError(res.status === 404 ? 'not-found' : 'unknown', `Fichier indisponible (${res.status}).`);
+    if (!res.ok) throw new GitHubError(res.status === 404 ? 'not-found' : 'unknown', `File unavailable (${res.status}).`);
     const text = await res.text();
     return text.length > maxBytes ? text.slice(0, maxBytes) : text;
   }
@@ -130,7 +130,7 @@ export class GitHubClient {
     try {
       res = await this.fetcher(API + path, { headers: { Accept: 'application/vnd.github+json' } });
     } catch {
-      throw new GitHubError('network', "Connexion à l'API GitHub impossible. Vérifie ta connexion.");
+      throw new GitHubError('network', 'Could not reach the GitHub API.');
     }
     if (res.ok) return (await res.json()) as T;
     const remaining = res.headers.get('x-ratelimit-remaining');
@@ -143,11 +143,11 @@ export class GitHubClient {
     }
     if (res.status === 429 || (res.status === 403 && (remaining === '0' || /rate limit/i.test(message)))) {
       const resetAt = reset ? new Date(Number(reset) * 1000) : null;
-      throw new GitHubError('rate-limit', "Limite de l'API GitHub atteinte (60 requêtes par heure sans compte).", resetAt);
+      throw new GitHubError('rate-limit', 'GitHub API rate limit reached.', resetAt);
     }
-    if (res.status === 404) throw new GitHubError('not-found', 'Dépôt introuvable. Vérifie le nom, ou il est peut-être privé.');
-    if (res.status === 409) throw new GitHubError('empty', 'Ce dépôt est vide.');
-    throw new GitHubError('unknown', `Erreur GitHub inattendue (${res.status}).`);
+    if (res.status === 404) throw new GitHubError('not-found', 'Repository not found.');
+    if (res.status === 409) throw new GitHubError('empty', 'This repository is empty.');
+    throw new GitHubError('unknown', `Unexpected GitHub error (${res.status}).`);
   }
 
   private readCache(key: string): LoadedRepo | null {
