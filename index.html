@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>CodeCity — explore n'importe quel dépôt GitHub comme une ville 3D</title>
+    <meta
+      name="description"
+      content="Colle l'URL d'un dépôt GitHub public et parcours son architecture comme une ville en 3D : dossiers en quartiers, fichiers en immeubles, imports en flux lumineux. Par Evo Dev Solutions."
+    />
+    <meta name="theme-color" content="#070a1a" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="CodeCity — ton dépôt GitHub en ville 3D" />
+    <meta
+      property="og:description"
+      content="Dossiers en quartiers, fichiers en immeubles, imports en flux lumineux. Open source, par Evo Dev Solutions."
+    />
+    <meta property="og:image" content="https://evo-codecity.netlify.app/social-card.jpg" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <canvas id="scene" aria-label="Ville 3D du dépôt. Utilise la recherche pour naviguer au clavier." role="img"></canvas>
+
+    <header class="topbar">
+      <a class="brand" href="./" aria-label="CodeCity, accueil">
+        <svg viewBox="0 0 32 32" aria-hidden="true">
+          <rect x="3" y="14" width="7" height="15" rx="1" />
+          <rect x="12" y="5" width="8" height="24" rx="1" />
+          <rect x="22" y="10" width="7" height="19" rx="1" />
+        </svg>
+        <span><strong>CodeCity</strong><small>by Evo Dev Solutions</small></span>
+      </a>
+      <form id="repo-form" class="repo-form" role="search" autocomplete="off">
+        <label class="sr-only" for="repo-input">Dépôt GitHub public</label>
+        <input
+          id="repo-input"
+          type="text"
+          inputmode="url"
+          spellcheck="false"
+          placeholder="propriétaire/dépôt ou URL GitHub"
+          required
+        />
+        <button type="submit">Construire la ville</button>
+      </form>
+      <nav class="actions" aria-label="Actions">
+        <button id="btn-share" class="icon" title="Copier le lien de cette vue" aria-label="Copier le lien de cette vue">
+          <svg viewBox="0 0 24 24">
+            <path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1" />
+          </svg>
+        </button>
+        <button id="btn-shot" class="icon" title="Exporter une capture (S)" aria-label="Exporter une capture">
+          <svg viewBox="0 0 24 24">
+            <path d="M4 7h3l2-3h6l2 3h3v13H4z" />
+            <circle cx="12" cy="13" r="4" />
+          </svg>
+        </button>
+        <button id="btn-help" class="icon" title="Aide et raccourcis (?)" aria-label="Aide et raccourcis">
+          <svg viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="9" />
+            <path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17.5v.5" />
+          </svg>
+        </button>
+      </nav>
+    </header>
+
+    <div class="gallery" id="gallery" aria-label="Dépôts célèbres"></div>
+
+    <aside class="panel stats" id="stats" aria-label="Statistiques du dépôt">
+      <button class="panel-toggle" id="stats-toggle" aria-expanded="true" aria-controls="stats-body">Statistiques</button>
+      <div class="panel-body" id="stats-body"></div>
+    </aside>
+
+    <aside class="panel inspector" id="inspector" aria-label="Fichier sélectionné" hidden>
+      <div class="inspector-head">
+        <div>
+          <p class="eyebrow" id="insp-lang"></p>
+          <h2 id="insp-name"></h2>
+          <p class="path" id="insp-path"></p>
+        </div>
+        <button class="close" id="insp-close" aria-label="Fermer le fichier">×</button>
+      </div>
+      <dl class="facts" id="insp-facts"></dl>
+      <div class="insp-actions">
+        <a id="insp-github" target="_blank" rel="noopener">Ouvrir sur GitHub ↗</a>
+      </div>
+      <section aria-labelledby="deps-title">
+        <h3 id="deps-title">Imports</h3>
+        <div id="insp-deps" class="deps"></div>
+      </section>
+      <section aria-labelledby="code-title">
+        <h3 id="code-title">Aperçu</h3>
+        <pre id="insp-code" class="code" tabindex="0"></pre>
+      </section>
+    </aside>
+
+    <div class="bottombar">
+      <div class="seg" role="radiogroup" aria-label="Couleur des immeubles" id="seg-color">
+        <span class="seg-label">Couleur</span>
+        <button role="radio" data-value="language">Langage</button>
+        <button role="radio" data-value="category">Rôle</button>
+        <button role="radio" data-value="depth">Profondeur</button>
+      </div>
+      <div class="seg" role="radiogroup" aria-label="Hauteur des immeubles" id="seg-height">
+        <span class="seg-label">Hauteur</span>
+        <button role="radio" data-value="size">Taille</button>
+        <button role="radio" data-value="flat">Plan</button>
+      </div>
+      <div class="search">
+        <label class="sr-only" for="search-input">Rechercher un fichier</label>
+        <input
+          id="search-input"
+          type="search"
+          placeholder="Rechercher un fichier  /"
+          autocomplete="off"
+          aria-controls="search-results"
+          aria-autocomplete="list"
+        />
+        <ul id="search-results" class="results" role="listbox" hidden></ul>
+      </div>
+      <button id="btn-reset" class="icon" title="Recentrer la vue (R)" aria-label="Recentrer la vue">
+        <svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5" /></svg>
+      </button>
+    </div>
+
+    <div class="tooltip" id="tooltip" role="status" aria-live="polite" hidden></div>
+
+    <div class="overlay loader" id="loader" hidden>
+      <div class="loader-card">
+        <div class="skyline" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <p id="loader-title">Construction de la ville…</p>
+        <ol id="loader-steps"></ol>
+      </div>
+    </div>
+
+    <div class="overlay" id="error" hidden>
+      <div class="error-card" role="alertdialog" aria-labelledby="error-title" aria-describedby="error-msg">
+        <h2 id="error-title">Impossible de construire cette ville</h2>
+        <p id="error-msg"></p>
+        <div class="error-actions">
+          <button id="error-retry">Réessayer</button>
+          <button id="error-demo" class="ghost">Voir la démo</button>
+        </div>
+      </div>
+    </div>
+
+    <dialog id="help">
+      <article>
+        <button class="close" id="help-close" aria-label="Fermer l'aide">×</button>
+        <h2>Lire la ville</h2>
+        <ul class="legend">
+          <li><b>Quartiers</b> : les dossiers. Plus un quartier est surélevé, plus il est profond dans l'arborescence.</li>
+          <li>
+            <b>Immeubles</b> : les fichiers. La hauteur suit la taille du fichier (échelle logarithmique), la couleur le langage.
+          </li>
+          <li><b>Flux lumineux</b> : les imports locaux du fichier sélectionné (JS/TS, CSS, Python, Rust, C/C++).</li>
+        </ul>
+        <h3>Navigation</h3>
+        <ul class="keys">
+          <li><kbd>Glisser</kbd> tourner</li>
+          <li><kbd>Clic droit</kbd> / <kbd>Maj</kbd> + glisser : déplacer</li>
+          <li><kbd>Molette</kbd> / pincer : zoomer</li>
+          <li><kbd>Clic</kbd> inspecter un fichier</li>
+          <li><kbd>/</kbd> rechercher</li>
+          <li><kbd>R</kbd> recentrer</li>
+          <li><kbd>S</kbd> capture</li>
+          <li><kbd>Échap</kbd> désélectionner</li>
+          <li><kbd>← → ↑ ↓</kbd> tourner</li>
+          <li><kbd>+</kbd> <kbd>−</kbd> zoomer</li>
+        </ul>
+        <p class="fine">
+          Données : API publique GitHub (60 requêtes/heure sans compte, mises en cache une heure dans ton navigateur). Le contenu
+          des fichiers vient de raw.githubusercontent.com. Rien n'est envoyé ailleurs.
+        </p>
+        <p class="fine">
+          Open source ·
+          <a href="https://github.com/evo-dev-solutions/codecity" target="_blank" rel="noopener"
+            >github.com/evo-dev-solutions/codecity</a
+          >
+        </p>
+      </article>
+    </dialog>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <noscript><p class="noscript">CodeCity a besoin de JavaScript et de WebGL2.</p></noscript>
+    <script type="module" src="assets/app.js"></script>
+  </body>
+</html>
