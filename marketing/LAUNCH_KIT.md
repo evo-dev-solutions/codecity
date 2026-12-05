@@ -13,7 +13,7 @@ and a file's imports light up as streams across the skyline.
 Paste `owner/repo` and get a 3D city in seconds: nested districts for folders, towers sized by file size, colours by
 language, role or depth. Click a building to read the file and watch its local imports arc across the city.
 Shareable URLs, one-click captioned screenshots, keyboard and touch controls. Static site, no backend, ~50 kB of
-TypeScript + hand-written WebGL2. Try it: https://evo-codecity.netlify.app
+TypeScript + hand-written WebGL2. Try it: https://evo-dev-solutions.netlify.app/codecity/
 
 ## LinkedIn post
 
@@ -22,7 +22,7 @@ We built CodeCity to answer that: paste any public GitHub repository and explore
 files are towers, and when you click a file its imports light up across the skyline.
 Under the hood: hand-written WebGL2 instancing, a nested squarified treemap, CPU ray picking (~3 ms for 100k files) and a
 static-first architecture with zero backend. Open source (MIT).
-👉 https://evo-codecity.netlify.app · ⭐ https://github.com/evo-dev-solutions/codecity
+👉 https://evo-dev-solutions.netlify.app/codecity/ · ⭐ https://github.com/evo-dev-solutions/codecity
 #opensource #webgl #typescript #softwarearchitecture #devtools
 
 ## Show HN draft
@@ -34,7 +34,7 @@ generated bundles don't flatten the skyline. Clicking a file fetches it from raw
 local imports (JS/TS incl. monorepo workspaces, SCSS partials, Python packages, Rust mod.rs, C includes), drawn as
 animated arcs. It costs 3 GitHub API calls per repo, cached for an hour. Everything is ~50 kB: TypeScript, one instanced
 cube, d3-hierarchy for the treemap. Feedback on the visual encoding very welcome.
-https://evo-codecity.netlify.app
+https://evo-dev-solutions.netlify.app/codecity/
 
 ## Product Hunt
 
@@ -51,4 +51,4 @@ https://evo-codecity.netlify.app
 3. (8–14 s) Orbit; switch colour mode Language → Role → Depth. Caption: "Read structure at a glance."
 4. (14–22 s) Search "WorkLoop", click the tower; amber arcs fly to 40 imports. Caption: "Watch dependencies light up."
 5. (22–27 s) Press S; captioned PNG downloads. Copy share link.
-6. (27–30 s) Logo + "CodeCity · open source · evo-codecity.netlify.app".
+6. (27–30 s) Logo + "CodeCity · open source · evo-dev-solutions.netlify.app/codecity".
