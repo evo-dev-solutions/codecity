@@ -40,7 +40,7 @@ describe('CodeCity', () => {
     await page.waitForFunction(() => document.querySelector('.repo-title')?.textContent === 'evo-dev-solutions/codecity', null, {
       timeout: 20000,
     });
-    assert.match((await page.textContent('#stats-body')) ?? '', /Instantané/);
+    assert.match((await page.textContent('#stats-body')) ?? '', /Snapshot from/);
     // The WebGL canvas must actually draw something brighter than the sky.
     await page.waitForTimeout(2500);
     const lit = await page.evaluate(() => {
@@ -59,9 +59,9 @@ describe('CodeCity', () => {
     await loadDemo(page);
     const stats = (await page.textContent('#stats-body')) ?? '';
     assert.match(stats, /Dépôt de test/);
-    assert.match(stats, /1\s?234/); // stars, French grouping
-    assert.match(stats, /source : GitHub/);
-    assert.match(stats, /(^|\D)7\s*fichiers/);
+    assert.match(stats, /1,234/); // stars, English grouping
+    assert.match(stats, /source: GitHub/);
+    assert.match(stats, /(^|\D)7\s*files/);
     assert.equal(new URL(page.url()).searchParams.get('repo'), 'acme/demo');
     assert.deepEqual(errors, []);
     await page.close();
@@ -79,7 +79,7 @@ describe('CodeCity', () => {
     const deps = (await page.textContent('#insp-deps')) ?? '';
     assert.match(deps, /→ src\/util\/math\.ts/);
     assert.match(deps, /→ src\/styles\/main\.css/);
-    assert.match(deps, /react\s+\(externe\)/);
+    assert.match(deps, /react\s+\(external\)/);
     assert.match((await page.textContent('#insp-code')) ?? '', /export const answer/);
     assert.equal(new URL(page.url()).searchParams.get('file'), 'src/index.ts');
     // Follow an import link to its building.
@@ -133,22 +133,22 @@ describe('CodeCity', () => {
     await page.fill('#repo-input', 'acme/missing');
     await page.click('#repo-form button[type=submit]');
     await page.waitForSelector('#error:not([hidden])');
-    assert.equal(await page.textContent('#error-title'), 'Dépôt introuvable');
+    assert.equal(await page.textContent('#error-title'), 'Repository not found');
     assert.equal(await page.isVisible('#error-retry'), true);
     await page.click('#error-demo');
     await page.waitForSelector('#error[hidden]', { state: 'attached' });
 
-    await page.fill('#repo-input', 'pas un dépôt !!');
+    await page.fill('#repo-input', 'not a repo !!');
     await page.click('#repo-form button[type=submit]');
     await page.waitForSelector('#error:not([hidden])');
-    assert.equal(await page.textContent('#error-title'), 'Adresse de dépôt invalide');
+    assert.equal(await page.textContent('#error-title'), 'Invalid repository address');
     assert.equal(await page.isVisible('#error-retry'), false);
     await page.click('#error-demo');
 
     await page.fill('#repo-input', 'https://github.com/acme/limited');
     await page.click('#repo-form button[type=submit]');
     await page.waitForSelector('#error:not([hidden])');
-    assert.match((await page.textContent('#error-msg')) ?? '', /Limite de l'API GitHub atteinte[\s\S]*disponibles à/);
+    assert.match((await page.textContent('#error-msg')) ?? '', /GitHub API limit reached[\s\S]*available at/);
     assert.deepEqual(errors, []);
     await page.close();
   });
@@ -162,6 +162,29 @@ describe('CodeCity', () => {
     await page.mouse.move(720, 450);
     await page.mouse.move(730, 460);
     assert.ok(Date.now() - t0 < 2000, 'hover picking must stay responsive');
+    assert.deepEqual(errors, []);
+    await page.close();
+  });
+
+  test('English by default, French switch persists and is shareable', async () => {
+    const { page, errors } = await openPage(browser, `${base}?repo=acme/demo`);
+    await page.waitForFunction(() => document.querySelector('.repo-title')?.textContent === 'acme/demo', null, {
+      timeout: 20000,
+    });
+    assert.equal(await page.getAttribute('html', 'lang'), 'en');
+    assert.equal(await page.textContent('#repo-form button[type=submit]'), 'Build the city');
+    assert.equal(await page.textContent('#btn-lang'), 'FR');
+    await page.click('#btn-lang');
+    assert.equal(await page.getAttribute('html', 'lang'), 'fr');
+    assert.equal(await page.textContent('#repo-form button[type=submit]'), 'Construire la ville');
+    assert.match((await page.textContent('#stats-body')) ?? '', /fichiers · immeubles/);
+    assert.equal(new URL(page.url()).searchParams.get('lang'), 'fr');
+    await page.reload();
+    await page.waitForFunction(() => !!document.querySelector('.repo-title'), null, { timeout: 20000 });
+    assert.equal(await page.textContent('#btn-lang'), 'EN');
+    await page.click('#btn-lang');
+    assert.equal(await page.getAttribute('html', 'lang'), 'en');
+    assert.equal(new URL(page.url()).searchParams.get('lang'), null);
     assert.deepEqual(errors, []);
     await page.close();
   });
