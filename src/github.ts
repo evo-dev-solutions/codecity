@@ -88,8 +88,8 @@ export class GitHubClient {
     try {
       languages = await this.getJson<Record<string, number>>(`/repos/${ref.owner}/${ref.name}/languages`);
     } catch (err) {
+      // Non-essential: keep `languages` null and fall back to the extension-based estimate.
       if (err instanceof GitHubError && err.kind === 'rate-limit') throw err;
-      languages = null; // non-essential: fall back to extension-based estimate
     }
 
     const result: LoadedRepo = {
