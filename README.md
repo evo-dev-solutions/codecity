@@ -8,13 +8,13 @@
 
 Folders become districts, files become towers, local imports become streams of light.
 
-[**▶ Live demo**](https://evo-codecity.netlify.app) · [Try React](https://evo-codecity.netlify.app/?repo=facebook/react) · [Try Vue](https://evo-codecity.netlify.app/?repo=vuejs/core) · [Report a bug](https://github.com/evo-dev-solutions/codecity/issues)
+[**▶ Live demo**](https://evo-dev-solutions.netlify.app/codecity/) · [Try React](https://evo-dev-solutions.netlify.app/codecity/?repo=facebook/react) · [Try Vue](https://evo-dev-solutions.netlify.app/codecity/?repo=vuejs/core) · [Report a bug](https://github.com/evo-dev-solutions/codecity/issues)
 
 [![CI](https://github.com/evo-dev-solutions/codecity/actions/workflows/ci.yml/badge.svg)](https://github.com/evo-dev-solutions/codecity/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-4cc9f0.svg)](LICENSE)
 ![Zero runtime frameworks](https://img.shields.io/badge/runtime-WebGL2%20%2B%20TypeScript-ffb703.svg)
 
-<img src="docs/screenshot-city.jpg" alt="facebook/react rendered as a 3D city in CodeCity" width="100%">
+<img src="docs/screenshot-city.jpg" alt="CodeCity rendering its own source code as a 3D city" width="100%">
 
 </div>
 
@@ -41,7 +41,7 @@ something you can see in ten seconds and share in one click.
 | 📱 **Mobile ready**             | Touch orbit/pinch/pan, bottom sheets, safe-area aware.                                                              |
 | ♿ **Accessible**               | Full keyboard control, ARIA roles, focus management, reduced-motion support.                                        |
 
-<img src="docs/screenshot-inspector.jpg" alt="A selected file with its imports drawn as light arcs" width="100%">
+<img src="docs/screenshot-inspector.jpg" alt="src/main.ts selected: its local imports are drawn as light arcs and listed in the inspector" width="100%">
 
 ## How it works
 
@@ -79,14 +79,15 @@ npm run build          # bundles to dist/
 npx serve dist         # or any static server
 ```
 
-| Script              | What it does                                                             |
-| ------------------- | ------------------------------------------------------------------------ |
-| `npm run dev`       | Rebuilds on change (esbuild watch).                                      |
-| `npm run typecheck` | `tsc` in strict mode with `noUncheckedIndexedAccess`.                    |
-| `npm run lint`      | ESLint + typescript-eslint.                                              |
-| `npm test`          | Unit and integration tests (`node:test`).                                |
-| `npm run test:e2e`  | Playwright end-to-end tests against the production build, GitHub mocked. |
-| `npm run check`     | Everything above, in order.                                              |
+| Script                           | What it does                                                                               |
+| -------------------------------- | ------------------------------------------------------------------------------------------ |
+| `npm run dev`                    | Rebuilds on change (esbuild watch).                                                        |
+| `npx tsx scripts/screenshots.ts` | Regenerates the README screenshots from the bundled self-snapshot (after `npm run build`). |
+| `npm run typecheck`              | `tsc` in strict mode with `noUncheckedIndexedAccess`.                                      |
+| `npm run lint`                   | ESLint + typescript-eslint.                                                                |
+| `npm test`                       | Unit and integration tests (`node:test`).                                                  |
+| `npm run test:e2e`               | Playwright end-to-end tests against the production build, GitHub mocked.                   |
+| `npm run check`                  | Everything above, in order.                                                                |
 
 ## Usage
 

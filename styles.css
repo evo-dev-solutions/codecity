@@ -953,3 +953,7 @@ kbd {
     transition: none;
   }
 }
+.icon.lang {
+  font: 700 12px var(--mono);
+  letter-spacing: 0.04em;
+}

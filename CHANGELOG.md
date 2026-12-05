@@ -2,6 +2,18 @@
 
 All notable changes to this project are documented here. Format: [Keep a Changelog](https://keepachangelog.com), versioning: SemVer.
 
+## [1.1.0] - 2026-12-05
+
+### Added
+
+- English interface by default with a one-click switch to French (`?lang=fr`, remembered per browser); all dynamic text, number and date formats follow the language.
+- `scripts/screenshots.ts` to regenerate the README screenshots reproducibly.
+
+### Changed
+
+- The live demo now lives on the Evo Dev Solutions portal: https://evo-dev-solutions.netlify.app/codecity/
+- README screenshots retaken in English.
+
 ## [1.0.0] - 2026-12-05
 
 ### Added
