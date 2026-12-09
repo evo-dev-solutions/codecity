@@ -51,4 +51,4 @@ https://evo-dev-solutions.github.io/codecity/
 3. (8–14 s) Orbit; switch colour mode Language → Role → Depth. Caption: "Read structure at a glance."
 4. (14–22 s) Search "WorkLoop", click the tower; amber arcs fly to 40 imports. Caption: "Watch dependencies light up."
 5. (22–27 s) Press S; captioned PNG downloads. Copy share link.
-6. (27–30 s) Logo + "CodeCity · open source · evo-dev-solutions.netlify.app/codecity".
+6. (27–30 s) Logo + "CodeCity · open source · evo-dev-solutions.github.io/codecity".

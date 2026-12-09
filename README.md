@@ -99,7 +99,7 @@ npx serve dist         # or any static server
 ## Tech stack
 
 TypeScript (strict) · WebGL2 (hand-written shaders) · d3-hierarchy · esbuild · node:test · Playwright · ESLint · Prettier ·
-GitHub Actions · Netlify. No UI framework and a single small runtime dependency.
+GitHub Actions · GitHub Pages. No UI framework and a single small runtime dependency.
 
 ## Privacy & security
 
