@@ -8,7 +8,7 @@
 
 Folders become districts, files become towers, local imports become streams of light.
 
-[**▶ Live demo**](https://evo-dev-solutions.netlify.app/codecity/) · [Try React](https://evo-dev-solutions.netlify.app/codecity/?repo=facebook/react) · [Try Vue](https://evo-dev-solutions.netlify.app/codecity/?repo=vuejs/core) · [Report a bug](https://github.com/evo-dev-solutions/codecity/issues)
+[**▶ Live demo**](https://evo-dev-solutions.github.io/codecity/) · [Try React](https://evo-dev-solutions.github.io/codecity/?repo=facebook/react) · [Try Vue](https://evo-dev-solutions.github.io/codecity/?repo=vuejs/core) · [Report a bug](https://github.com/evo-dev-solutions/codecity/issues)
 
 [![CI](https://github.com/evo-dev-solutions/codecity/actions/workflows/ci.yml/badge.svg)](https://github.com/evo-dev-solutions/codecity/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-4cc9f0.svg)](LICENSE)

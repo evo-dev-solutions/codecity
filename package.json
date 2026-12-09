@@ -9,7 +9,7 @@
     "type": "git",
     "url": "https://github.com/evo-dev-solutions/codecity.git"
   },
-  "homepage": "https://evo-dev-solutions.netlify.app/codecity/",
+  "homepage": "https://evo-dev-solutions.github.io/codecity/",
   "scripts": {
     "snapshot": "node scripts/snapshot.mjs",
     "build": "node scripts/snapshot.mjs && node scripts/build.mjs",

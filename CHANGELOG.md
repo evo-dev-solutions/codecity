@@ -11,7 +11,7 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ### Changed
 
-- The live demo now lives on the Evo Dev Solutions portal: https://evo-dev-solutions.netlify.app/codecity/
+- The live demo now lives on the Evo Dev Solutions portal: https://evo-dev-solutions.github.io/codecity/
 - README screenshots retaken in English.
 
 ## [1.0.0] - 2026-12-05
